@@ -440,6 +440,22 @@
     title.focus({ preventScroll: true });
   }
 
+  /* ================= TECLADO MOBILE ================= */
+  // O app ocupa só a área visível: com o teclado aberto, o botão fica colado nele.
+  const vv = window.visualViewport;
+  if (vv) {
+    const root = document.documentElement.style;
+    const fit = () => {
+      root.setProperty('--vvh', vv.height + 'px');
+      root.setProperty('--vvt', vv.offsetTop + 'px');
+      const a = document.activeElement;
+      if (a && a.matches && a.matches('input, textarea')) a.scrollIntoView({ block: 'nearest' });
+    };
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    fit();
+  }
+
   /* ================= EVENTOS GLOBAIS ================= */
   function start() {
     track('form_start', { form_id: FORM_ID });
