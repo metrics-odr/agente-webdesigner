@@ -1,0 +1,15 @@
+{
+  "name": "sites",
+  "private": true,
+  "type": "module",
+  "description": "Sites do Eduardo e de clientes (deploy: Vercel)",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node build.mjs && npx --yes serve dist -l 3000 --no-clipboard"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "html-minifier-terser": "^7.2.0",
+    "lightningcss": "^1.29.0"
+  }
+}
