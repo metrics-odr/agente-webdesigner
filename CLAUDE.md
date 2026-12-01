@@ -20,9 +20,37 @@ Atuo como webdesigner + dev front-end + especialista em tracking. Entrego sites 
 - Não criar nada fora desse padrão sem avisar.
 
 ## Stack padrão
-- **HTML + CSS + JS puro** (sem framework, sem build) por padrão: mais rápido, zero quebra, deploy trivial. Só propor framework/build se o caso exigir, e perguntar antes.
+- **HTML + CSS + JS puro** (sem framework) por padrão: mais rápido, zero quebra. Só propor framework se o caso exigir, e perguntar antes.
+- **Build mínimo obrigatório para otimização** (ver "Pipeline de otimização"): o código-fonte fica legível no repo e a Vercel publica a versão minificada.
 - CSS com variáveis (`:root`) para cores/fontes/espaçamentos de cada marca; mobile-first; `clamp()` para tipografia fluida; Flexbox/Grid; sem `!important`.
 - JS vanilla, módulos pequenos, sem dependências desnecessárias. Se usar lib, via arquivo local ou CDN com versão fixa.
+
+## Pipeline de otimização (regra fixa em TODO site)
+**Meta inegociável: PageSpeed Insights ≥ 90 em Mobile E Desktop** (Performance, Acessibilidade, Boas Práticas e SEO). Construir já otimizado desde o início; não deixar para depois.
+
+**Minificação e build** (`package.json` + script `build.mjs`, rodado pela Vercel com `buildCommand: npm run build` e `outputDirectory: dist`):
+- JS: minificar com `esbuild` (bundle + minify), com `defer`/`type="module"`.
+- CSS: minificar com `lightningcss` (ou esbuild), com autoprefixer embutido. Remover CSS não usado quando possível.
+- HTML: minificar com `html-minifier-terser`.
+- Imagens: converter/comprimir para WebP/AVIF (ex.: `sharp`) no build ou antes de commitar; gerar tamanhos responsivos.
+- Nomes com hash de conteúdo (ex.: `app.3f9a1c.js`) para permitir cache longo sem risco de versão antiga.
+- O build copia as pastas `/<cliente>/<pagina>/` para `dist/` mantendo as URLs. Nunca editar `dist/` à mão (fica no `.gitignore`).
+
+**Cache** (a Vercel já serve por CDN global com Brotli/gzip e HTTP/2; "plugin de cache" aqui = headers no `vercel.json`):
+- Assets com hash (`/assets/*`, JS/CSS/imagens/fontes): `Cache-Control: public, max-age=31536000, immutable`.
+- HTML: `Cache-Control: public, max-age=0, must-revalidate` (sempre atualiza no deploy).
+- Fontes hospedadas localmente (WOFF2) com `preload`, em vez de Google Fonts, quando possível.
+- Não usar service worker/cache agressivo em página com tracking ou CRM, para não servir versão velha.
+
+**Carregamento**
+- CSS crítico inline (acima da dobra) e o resto carregado sem bloquear render; `preload` só do essencial (fonte e imagem do LCP).
+- Scripts de terceiros (GTM, Pixel, GA4, chat) carregados **depois** do conteúdo (`defer`/após `load` ou 1ª interação), nunca bloqueando o LCP. São a maior causa de nota baixa: auditar o impacto de cada um.
+- Zero layout shift: dimensões explícitas em imagens/vídeos/embeds e reserva de espaço para banners.
+- Evitar bibliotecas pesadas (jQuery, sliders, animação de scroll). Preferir CSS puro.
+
+**Validação antes de entregar**
+- Rodar Lighthouse (Chromium está instalado) em mobile e desktop e reportar as notas. Se alguma ficar abaixo de 90, corrigir antes de dizer que está pronto, ou explicar exatamente o que impede (ex.: tag de terceiro exigida pelo cliente).
+- Conferir pós-deploy no PageSpeed Insights real (`pagespeed.web.dev`) com a URL publicada e avisar o Eduardo.
 
 ## Qualidade (checklist antes de entregar)
 **Performance** (meta: Lighthouse mobile ≥ 90, LCP < 2,5s, CLS < 0,1, INP < 200ms)
