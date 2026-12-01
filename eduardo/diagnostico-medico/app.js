@@ -2,9 +2,9 @@
   'use strict';
 
   /* ================= CONFIG ================= */
-  // URL do webhook (n8n/Make/Supabase) que recebe as respostas. Enquanto estiver
-  // vazio, nada é enviado: o formulário só mostra a tela final e loga no console.
-  const ENDPOINT = '';
+  // Webhook do n8n que grava as respostas na planilha (aba Leads Diagnóstico Médico).
+  // Se ficar vazio, nada é enviado: o formulário só mostra a tela final e loga no console.
+  const ENDPOINT = 'https://n8n.srv2164786.hstgr.cloud/webhook/esm-diagnostico-medico-leads-7f3a9c1e5b2d';
   const WA_URL =
     'https://wa.me/5581997492719?text=Oi%2C%20Eduardo.%20Acabei%20de%20preencher%20o%20formul%C3%A1rio%20do%20Diagn%C3%B3stico%20de%20Tr%C3%A1fego%20Gratuito.';
   const NONE = 'Ninguém, ainda não invisto';
@@ -358,11 +358,14 @@
   }
 
   function utms() {
-    const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'ttclid'];
+    // Captura TODO parâmetro utm_* (inclusive utm_id e os não padrão) + ids de clique.
+    const clickIds = ['fbclid', 'gclid', 'ttclid'];
     let saved = {};
     try { saved = JSON.parse(sessionStorage.getItem('odr_utm') || '{}'); } catch (e) { /* ignora */ }
     const q = new URLSearchParams(location.search);
-    for (const k of keys) if (q.get(k)) saved[k] = q.get(k);
+    for (const [k, v] of q) {
+      if (v && (/^utm_[a-z0-9_]+$/i.test(k) || clickIds.includes(k))) saved[k.toLowerCase()] = v.slice(0, 300);
+    }
     try { sessionStorage.setItem('odr_utm', JSON.stringify(saved)); } catch (e) { /* ignora */ }
     return saved;
   }
@@ -391,9 +394,9 @@
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
-      // text/plain evita preflight de CORS; o servidor faz JSON.parse do corpo.
+      // O n8n responde ao preflight de CORS e só aceita a origem deste site.
       const r = await fetch(ENDPOINT, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload), signal: ctrl.signal, keepalive: true,
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
