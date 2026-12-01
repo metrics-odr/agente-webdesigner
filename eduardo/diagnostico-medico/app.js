@@ -84,8 +84,8 @@
     {
       id: 'acompanhamento', kind: 'choice', q: () => 'Como você sabe quantos pacientes vieram dos anúncios?',
       options: [
-        'Não sei dizer', 'Pelo número de mensagens que chegam',
-        'Minha secretária ou equipe anota', 'Tenho planilha ou CRM ligado aos anúncios',
+        'Não sei dizer', 'Minha secretária anota e me diz',
+        'Controlo numa planilha manualmente', 'O relatório de tráfego mostra exatamente o valor correto',
       ],
     },
     {
