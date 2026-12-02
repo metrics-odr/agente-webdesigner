@@ -2,9 +2,9 @@
   'use strict';
 
   /* ================= CONFIG ================= */
-  // Webhook do n8n que grava as respostas na planilha (aba Leads Diagnóstico Médico).
+  // Webhook do n8n que grava as respostas na planilha (aba Leads Diagnóstico Médico) e no Supabase.
   // Se ficar vazio, nada é enviado: o formulário só mostra a tela final e loga no console.
-  const ENDPOINT = 'https://n8n.srv2164786.hstgr.cloud/webhook/esm-diagnostico-medico-leads-7f3a9c1e5b2d';
+  const ENDPOINT = 'https://n8n.srv2164786.hstgr.cloud/webhook/eduardoesm-diagnostico-medico-formulario-sheets-supabase-leads-9c4e1a7b3d20';
   const WA_URL =
     'https://wa.me/5581997492719?text=Oi%2C%20Eduardo.%20Acabei%20de%20preencher%20o%20formul%C3%A1rio%20do%20Diagn%C3%B3stico%20de%20Tr%C3%A1fego%20Gratuito.';
   const NONE = 'Ninguém, ainda não invisto';
@@ -147,6 +147,8 @@
   }
   const uuid = () =>
     (crypto.randomUUID ? crypto.randomUUID() : 'e' + Date.now() + Math.random().toString(16).slice(2));
+  // Um id por preenchimento: reenvios (timeout, clique repetido) levam o mesmo event_id e o banco não duplica o lead.
+  const SESSION_EVENT_ID = uuid();
 
   function setProgress(frac) {
     bar.style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
@@ -427,7 +429,7 @@
     if (sending) return;
     sending = true;
     ui.busy(true);
-    const eventId = uuid();
+    const eventId = SESSION_EVENT_ID;
     try {
       await send(buildPayload(eventId));
     } catch (e) {
