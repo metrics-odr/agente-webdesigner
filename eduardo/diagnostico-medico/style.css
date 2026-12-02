@@ -58,6 +58,17 @@ body {
   display: flex; align-items: center; justify-content: center;
   padding: 5.5rem 1.25rem 3rem;
 }
+/* teclado aberto: usa o topo livre, alinha em cima e deixa o botão visível */
+.kb .main {
+  min-height: var(--app-h, 100dvh);
+  align-items: flex-start;
+  padding-top: 4.75rem; padding-bottom: 1rem;
+}
+.kb .top { position: absolute; }
+.kb h1 { margin-bottom: .75rem; }
+.kb .field { margin-top: 1rem; }
+.kb .actions { margin-top: 1rem; }
+.kb .err { min-height: 0; margin-top: .5rem; }
 .wrap { width: 100%; max-width: 720px; }
 
 .step { animation: in .4s cubic-bezier(.2, .7, .2, 1) both; }
