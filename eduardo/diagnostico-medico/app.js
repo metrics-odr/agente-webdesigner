@@ -152,6 +152,24 @@
     bar.style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
   }
 
+  /* ================= TECLADO VIRTUAL ================= */
+  const vv = window.visualViewport;
+  const root = document.documentElement;
+  let lastKb = false;
+  function onViewport() {
+    if (!vv) return;
+    const kb = window.innerHeight - vv.height > 120;
+    root.style.setProperty('--app-h', vv.height + 'px');
+    root.classList.toggle('kb', kb);
+    if (kb) {
+      const target = document.activeElement && document.activeElement.closest('form, .sf, .step');
+      const btn = (target || document).querySelector('.actions .btn, button[type="submit"]');
+      if (btn) btn.scrollIntoView({ block: 'end', behavior: kb && !lastKb ? 'auto' : 'smooth' });
+    }
+    lastKb = kb;
+  }
+  if (vv) { vv.addEventListener('resize', onViewport); vv.addEventListener('scroll', onViewport); }
+
   /* ================= NAVEGAÇÃO ================= */
   function go(i, reverse) {
     const list = visible();
