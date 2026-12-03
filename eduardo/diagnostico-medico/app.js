@@ -10,6 +10,10 @@
   const NONE = 'Ninguém, ainda não invisto';
   const LETTERS = 'ABCDEFGHIJ';
   const FORM_ID = 'diagnostico-medico';
+  // Analytics das telas (alimenta o painel em /eduardo/diagnostico-medico/painel).
+  // Chave pública: só consegue inserir eventos via função track_event.
+  const SB_URL = 'https://cbriazmvijhbvuxvbhrq.supabase.co';
+  const SB_KEY = 'sb_publishable_yZjW--TXw9AHWc_JABJZQw_jqg6xWpN';
 
   /* ================= PERGUNTAS ================= */
   const digits = (v) => v.replace(/\D/g, '');
@@ -150,6 +154,28 @@
   // Um id por preenchimento: reenvios (timeout, clique repetido) levam o mesmo event_id e o banco não duplica o lead.
   const SESSION_EVENT_ID = uuid();
 
+  // Um id por visita (sobrevive a refresh) para contar pessoas únicas por etapa.
+  const sessionId = (() => {
+    try {
+      let v = sessionStorage.getItem('odr_sid');
+      if (!v) { v = uuid(); sessionStorage.setItem('odr_sid', v); }
+      return v;
+    } catch (e) { return uuid(); }
+  })();
+  function logEvent(event, stepId, ord, payload) {
+    try {
+      fetch(SB_URL + '/rest/v1/rpc/track_event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+        body: JSON.stringify({
+          p_form: FORM_ID, p_session: sessionId, p_event: event,
+          p_step_id: stepId || null, p_ord: ord == null ? null : ord, p_payload: payload || null,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (e) { /* analytics nunca pode quebrar o formulário */ }
+  }
+
   function setProgress(frac) {
     bar.style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
   }
@@ -198,6 +224,7 @@
     el.classList.add('step');
     if (reverse) el.classList.add('rev');
     stage.append(el);
+    logEvent('view', s.id, STEPS.indexOf(s) + 1);
     const f = el.querySelector('input.field, textarea.field, .opt');
     if (f) f.focus({ preventScroll: true });
   }
@@ -432,6 +459,7 @@
     const eventId = SESSION_EVENT_ID;
     try {
       await send(buildPayload(eventId));
+      logEvent('lead', 'lead', 999);
     } catch (e) {
       sending = false;
       ui.busy(false);
@@ -484,4 +512,5 @@
   });
 
   backBtn.hidden = true;
+  logEvent('view', 'welcome', 0);
 })();
