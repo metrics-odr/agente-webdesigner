@@ -12,8 +12,16 @@
   n.version = '2.0';
   n.queue = [];
 
+  // Todo evento tem o seu event_id (dedup Pixel x CAPI). Exposto em window.ODR para o app.js e o payload do lead.
+  var uuid = function () {
+    return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'e' + Date.now() + Math.random().toString(16).slice(2);
+  };
+  var pageViewId = uuid();
+  w.ODR = { uuid: uuid, pageViewId: pageViewId };
+
   w.fbq('init', PIXEL_ID);
-  w.fbq('track', 'PageView');
+  w.fbq('track', 'PageView', {}, { eventID: pageViewId });
+  (w.dataLayer = w.dataLayer || []).push({ event: 'page_view', event_id: pageViewId });
 
   function load() {
     var s = d.createElement('script');

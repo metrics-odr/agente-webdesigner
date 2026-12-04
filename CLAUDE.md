@@ -76,6 +76,7 @@ Atuo como webdesigner + dev front-end + especialista em tracking. Entrego sites 
 - Camadas: **Meta Pixel + Conversions API (CAPI)**, **GA4**, **Google Tag Manager**, e/ou Google Ads, conforme o cliente. Preferir GTM quando houver mais de uma tag.
 - Eventos padrão: `PageView`, `ViewContent`, `Lead`, `CompleteRegistration`, `Contact`/`Schedule`, `Purchase` (quando houver). Nomes consistentes entre pixel, GA4 e CRM.
 - **Deduplicação**: pixel e CAPI enviam o mesmo `event_id`.
+- **`event_id` em TODO evento (padrão de todo form/página nova)**: cada evento (`PageView`, `form_start`, `form_step`, `Lead`, `Contact`...) gera o seu próprio `event_id` (UUID). O mesmo id vai ao Pixel (`fbq(..., {eventID})`), ao `dataLayer` e ao webhook. O payload do lead leva `event_id` + `event_name` (do Lead) e `event_ids: {page_view, form_start, lead}`, além de `fbp`, `fbc`, UTMs/click ids, `page_url` e `referrer`; o `user_agent` e o IP o n8n lê dos headers. O n8n grava o `event_id` em coluna própria na planilha e no Supabase (chave única, reenvio não duplica) e o reutiliza na CAPI. Referência: `eduardo/diagnostico-medico/` (`pixel.js` + `app.js`).
 - Capturar e persistir UTMs (`utm_source/medium/campaign/content/term`), `fbclid`/`fbp`/`fbc`, `gclid`, e enviar junto com o lead para o CRM.
 - Dados pessoais (e-mail, telefone) só em hash SHA-256 normalizado quando enviados à Meta/Google.
 - **LGPD**: aviso de cookies/consentimento quando houver tracking, link de política de privacidade nas páginas de captura, coletar só o necessário.

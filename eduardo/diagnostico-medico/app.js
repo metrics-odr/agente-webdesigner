@@ -142,11 +142,18 @@
   const CHECK = () => svg('<path d="M5 12l5 5L20 7"/>');
   const ARROW = () => svg('<path d="M5 12h14M13 6l6 6-6 6"/>');
 
-  function track(event, data) {
-    (window.dataLayer = window.dataLayer || []).push(Object.assign({ event }, data));
-  }
   const uuid = () =>
-    (crypto.randomUUID ? crypto.randomUUID() : 'e' + Date.now() + Math.random().toString(16).slice(2));
+    (window.ODR && window.ODR.uuid ? window.ODR.uuid() : 'e' + Date.now() + Math.random().toString(16).slice(2));
+  // Eventos do Meta que correspondem a eventos do site; o mesmo event_id vai ao Pixel, ao dataLayer e ao webhook.
+  const META_EVENT = { generate_lead: 'Lead', click_whatsapp: 'Contact' };
+  const EVENT_IDS = { page_view: window.ODR && window.ODR.pageViewId, form_start: null, lead: null, whatsapp_click: null };
+  // Todo evento ganha o seu próprio event_id (ou usa o informado, ex.: o do lead, que é reutilizado nos reenvios).
+  function track(event, data) {
+    const eventId = (data && data.event_id) || uuid();
+    (window.dataLayer = window.dataLayer || []).push(Object.assign({ event }, data, { event_id: eventId }));
+    if (META_EVENT[event] && typeof window.fbq === 'function') window.fbq('track', META_EVENT[event], {}, { eventID: eventId });
+    return eventId;
+  }
   // Um id por preenchimento: reenvios (timeout, clique repetido) levam o mesmo event_id e o banco não duplica o lead.
   const SESSION_EVENT_ID = uuid();
 
@@ -399,7 +406,9 @@
     let fbc = cookie('_fbc');
     if (!fbc && u.fbclid) fbc = `fb.1.${Date.now()}.${u.fbclid}`;
     return {
-      form: FORM_ID, event_id: eventId, submitted_at: new Date().toISOString(),
+      form: FORM_ID, event_id: eventId, event_name: 'Lead',
+      event_ids: { page_view: EVENT_IDS.page_view || null, form_start: EVENT_IDS.form_start || null, lead: eventId },
+      submitted_at: new Date().toISOString(),
       elapsed_ms: Date.now() - startedAt,
       answers, utm: u, fbp: cookie('_fbp'), fbc,
       page_url: location.href.split('#')[0], referrer: document.referrer || null,
@@ -440,7 +449,6 @@
     }
     sending = false;
     track('generate_lead', { form_id: FORM_ID, event_id: eventId });
-    if (typeof window.fbq === 'function') window.fbq('track', 'Lead', {}, { eventID: eventId });
     go(visible().length);
   }
 
@@ -450,7 +458,7 @@
     setProgress(1);
     const link = h('a', { class: 'btn', href: WA_URL, target: '_blank', rel: 'noopener noreferrer' },
       'Chamar o Eduardo no WhatsApp', ARROW());
-    link.addEventListener('click', () => track('click_whatsapp', { form_id: FORM_ID }));
+    link.addEventListener('click', () => { EVENT_IDS.whatsapp_click = track('click_whatsapp', { form_id: FORM_ID }); });
     const title = h('h2', { class: 'q', tabindex: '-1', text: `Recebido, ${firstName(raw.nome)}.` });
     stage.append(h('section', { class: 'step' },
       title,
@@ -462,7 +470,7 @@
 
   /* ================= EVENTOS GLOBAIS ================= */
   function start() {
-    track('form_start', { form_id: FORM_ID });
+    EVENT_IDS.form_start = track('form_start', { form_id: FORM_ID });
     go(0);
   }
   $('#start').addEventListener('click', start);
