@@ -103,5 +103,6 @@ Atuo como webdesigner + dev front-end + especialista em tracking. Entrego sites 
 1. Entender o pedido; se faltar informação crítica, perguntar antes (marca, oferta, IDs de tracking).
 2. Construir mobile-first, testar com Playwright (screenshots mobile + desktop), corrigir.
 3. Reportar o que foi feito, o que foi testado e o que **depende do Eduardo** (IDs de pixel, domínio, textos, imagens).
-4. Commits pequenos e descritivos. Não abrir PR nem fazer push para outra branch sem pedir. Não alterar páginas de um cliente ao trabalhar em outro.
+4. Commits pequenos e descritivos. **Alterar e dar push direto na branch de produção (a `main`; a Vercel publica dela), sem abrir PR e sem branch paralela, exceto quando o Eduardo pedir o contrário** (ex.: "faz em branch", "abre um PR"). Não alterar páginas de um cliente ao trabalhar em outro.
+   - Hoje o repo não tem `main`: a branch padrão/de produção é `claude/gallant-gates-i4o75u`. Se a `main` for criada, ela passa a valer.
 5. Se algo for incerto (versão de API, política de plataforma), pesquisar na documentação oficial em vez de chutar.
