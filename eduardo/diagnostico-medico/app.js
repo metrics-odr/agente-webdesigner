@@ -5,6 +5,8 @@
   // Webhook do n8n que grava as respostas na planilha (aba Leads Diagnóstico Médico) e no Supabase.
   // Se ficar vazio, nada é enviado: o formulário só mostra a tela final e loga no console.
   const ENDPOINT = 'https://n8n.srv2164786.hstgr.cloud/webhook/eduardoesm-diagnostico-medico-formulario-sheets-supabase-leads-9c4e1a7b3d20';
+  // Função própria na Vercel que repassa ao Luma (a URL com o token fica no servidor, nunca aqui).
+  const LUMA_ENDPOINT = '/api/luma-lead';
   const WA_URL =
     'https://wa.me/5581997492719?text=Oi%2C%20Eduardo.%20Acabei%20de%20preencher%20o%20formul%C3%A1rio%20do%20Diagn%C3%B3stico%20de%20Tr%C3%A1fego%20Gratuito.';
   const NONE = 'Ninguém, ainda não invisto';
@@ -407,6 +409,8 @@
     if (!fbc && u.fbclid) fbc = `fb.1.${Date.now()}.${u.fbclid}`;
     return {
       form: FORM_ID, event_id: eventId, event_name: 'Lead',
+      event_time: Math.floor(Date.now() / 1000), event_source_url: location.href.split('#')[0],
+      user_agent: navigator.userAgent,
       event_ids: { page_view: EVENT_IDS.page_view || null, form_start: EVENT_IDS.form_start || null, lead: eventId },
       submitted_at: new Date().toISOString(),
       elapsed_ms: Date.now() - startedAt,
@@ -434,13 +438,33 @@
     }
   }
 
+  // Luma recebe primeiro, 1 vez por preenchimento (reenvio ao n8n não duplica no Luma). Falha no Luma não trava o lead.
+  let lumaSent = false;
+  async function sendLuma(payload) {
+    if (lumaSent) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 9000);
+    try {
+      const r = await fetch(LUMA_ENDPOINT, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload), signal: ctrl.signal, keepalive: true,
+      });
+      lumaSent = r.ok;
+    } catch (e) { /* o n8n segue como registro principal */ } finally {
+      clearTimeout(t);
+    }
+  }
+
   async function finish(ui) {
     if (sending) return;
     sending = true;
     ui.busy(true);
     const eventId = SESSION_EVENT_ID;
     try {
-      await send(buildPayload(eventId));
+      const payload = buildPayload(eventId);
+      const luma = sendLuma(payload); // sai primeiro, em paralelo, sem atrasar o n8n
+      await send(payload);
+      await luma;
     } catch (e) {
       sending = false;
       ui.busy(false);
